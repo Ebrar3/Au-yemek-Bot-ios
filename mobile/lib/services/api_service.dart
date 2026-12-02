@@ -4,14 +4,57 @@ import '../config/api_config.dart';
 import '../models/kategori.dart';
 import '../models/menu.dart';
 import '../models/yemek.dart';
+import 'auth_service.dart';
 
 /// Web API ile konuşan tek sınıf. Ekranlar veritabanına değil, buraya bağlanır.
+/// Yönetici CRUD istekleri (POST, PUT, DELETE) otomatik olarak JWT Bearer başlığıyla gönderilir.
 class ApiService {
   final http.Client _client;
 
   ApiService({http.Client? client}) : _client = client ?? http.Client();
 
   static const _zamanAsimi = Duration(seconds: 10);
+
+  /// API'den dönen hata gövdesini (mesaj veya validation errors) okunaklı Türkçe metne çevirir.
+  String _hataMesajiniCoz(http.Response response) {
+    if (response.statusCode == 401) {
+      return 'Oturum süresi doldu veya giriş yapılmadı (401). Lütfen Yönetici hesabıyla tekrar giriş yapın.';
+    }
+    if (response.statusCode == 403) {
+      return 'Bu işlem için Yönetici yetkisi gereklidir (403).';
+    }
+
+    try {
+      final metin = utf8.decode(response.bodyBytes);
+      if (metin.trim().isNotEmpty) {
+        final govde = jsonDecode(metin);
+        if (govde is Map<String, dynamic>) {
+          if (govde['mesaj'] != null) {
+            return govde['mesaj'].toString();
+          }
+          if (govde['errors'] is Map<String, dynamic>) {
+            final errors = govde['errors'] as Map<String, dynamic>;
+            final mesajlar = <String>[];
+            for (final deger in errors.values) {
+              if (deger is List) {
+                mesajlar.addAll(deger.map((e) => e.toString()));
+              }
+            }
+            if (mesajlar.isNotEmpty) {
+              return mesajlar.join('\n');
+            }
+          }
+          if (govde['title'] != null) {
+            return govde['title'].toString();
+          }
+        }
+      }
+    } catch (_) {
+      // JSON çözülemezse varsayılan HTTP hata kodunu döndür
+    }
+
+    return 'Sunucu hatası (HTTP ${response.statusCode})';
+  }
 
   /// Ortak GET yardımcı metodu: hata kodlarını tek yerde ele alır.
   Future<dynamic> _get(String yol) async {
@@ -20,8 +63,67 @@ class ApiService {
     if (response.statusCode == 200) {
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
-    throw Exception('Sunucu hatası (HTTP ${response.statusCode})');
+    throw Exception(_hataMesajiniCoz(response));
   }
+
+  /// Ortak yetkili POST yardımcı metodu (JWT Bearer ile).
+  Future<dynamic> _postAuth(String yol, Map<String, dynamic> govde) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$yol');
+    final response = await _client
+        .post(
+          uri,
+          headers: AuthService.instance.yetkiBasliklari,
+          body: jsonEncode(govde),
+        )
+        .timeout(_zamanAsimi);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      if (response.bodyBytes.isEmpty) return null;
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    }
+    throw Exception(_hataMesajiniCoz(response));
+  }
+
+  /// Ortak yetkili PUT yardımcı metodu (JWT Bearer ile).
+  Future<void> _putAuth(String yol, Map<String, dynamic> govde) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$yol');
+    final response = await _client
+        .put(
+          uri,
+          headers: AuthService.instance.yetkiBasliklari,
+          body: jsonEncode(govde),
+        )
+        .timeout(_zamanAsimi);
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
+    }
+    throw Exception(_hataMesajiniCoz(response));
+  }
+
+  /// Ortak yetkili DELETE yardımcı metodu (JWT Bearer ile).
+  Future<void> _deleteAuth(String yol) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}$yol');
+    final response = await _client
+        .delete(
+          uri,
+          headers: AuthService.instance.yetkiBasliklari,
+        )
+        .timeout(_zamanAsimi);
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
+    }
+    throw Exception(_hataMesajiniCoz(response));
+  }
+
+  String _tarihIso(DateTime tarih) {
+    return '${tarih.year.toString().padLeft(4, '0')}-'
+        '${tarih.month.toString().padLeft(2, '0')}-'
+        '${tarih.day.toString().padLeft(2, '0')}';
+  }
+
+  // ------------------------------------------------------------------ Kategoriler (CRUD)
 
   /// GET /api/kategoriler
   Future<List<Kategori>> getKategoriler() async {
@@ -29,44 +131,147 @@ class ApiService {
     return data.map((e) => Kategori.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// GET /api/yemekler (isteğe bağlı kategori filtresi)
-  Future<List<Yemek>> getYemekler({int? kategoriId}) async {
-    final filtre = kategoriId != null ? '?kategoriId=$kategoriId' : '';
+  /// POST /api/kategoriler (Yönetici)
+  Future<Kategori> createKategori({required String ad, required int sira}) async {
+    final data = await _postAuth('/kategoriler', {
+      'ad': ad.trim(),
+      'sira': sira,
+    }) as Map<String, dynamic>;
+    return Kategori.fromJson(data);
+  }
+
+  /// PUT /api/kategoriler/{id} (Yönetici)
+  Future<void> updateKategori({
+    required int id,
+    required String ad,
+    required int sira,
+  }) async {
+    await _putAuth('/kategoriler/$id', {
+      'ad': ad.trim(),
+      'sira': sira,
+    });
+  }
+
+  /// DELETE /api/kategoriler/{id} (Yönetici)
+  Future<void> deleteKategori(int id) async {
+    await _deleteAuth('/kategoriler/$id');
+  }
+
+  // ------------------------------------------------------------------ Yemekler (CRUD)
+
+  /// GET /api/yemekler (isteğe bağlı kategori filtresi ve arama metni)
+  Future<List<Yemek>> getYemekler({int? kategoriId, String? ara}) async {
+    final sorguParametreleri = <String>[];
+    if (kategoriId != null) {
+      sorguParametreleri.add('kategoriId=$kategoriId');
+    }
+    if (ara != null && ara.trim().isNotEmpty) {
+      sorguParametreleri.add('ara=${Uri.encodeQueryComponent(ara.trim())}');
+    }
+    final filtre = sorguParametreleri.isEmpty ? '' : '?${sorguParametreleri.join('&')}';
     final data = await _get('/yemekler$filtre') as List<dynamic>;
     return data.map((e) => Yemek.fromJson(e as Map<String, dynamic>)).toList();
   }
+
+  /// POST /api/yemekler (Yönetici)
+  Future<Yemek> createYemek({
+    required String ad,
+    required int kategoriId,
+    int? kalori,
+  }) async {
+    final data = await _postAuth('/yemekler', {
+      'ad': ad.trim(),
+      'kategoriId': kategoriId,
+      'kalori': kalori,
+    }) as Map<String, dynamic>;
+    return Yemek.fromJson(data);
+  }
+
+  /// PUT /api/yemekler/{id} (Yönetici)
+  Future<void> updateYemek({
+    required int id,
+    required String ad,
+    required int kategoriId,
+    int? kalori,
+  }) async {
+    await _putAuth('/yemekler/$id', {
+      'ad': ad.trim(),
+      'kategoriId': kategoriId,
+      'kalori': kalori,
+    });
+  }
+
+  /// DELETE /api/yemekler/{id} (Yönetici)
+  Future<void> deleteYemek(int id) async {
+    await _deleteAuth('/yemekler/$id');
+  }
+
+  // ------------------------------------------------------------------ Menüler (CRUD)
 
   /// GET /api/menuler/bugun?ogun=1&tarih=YYYY-MM-DD
   /// Seçili tarihin ve öğünün menüsünü Menu modeli olarak döndürür.
   Future<Menu> getGunlukMenu({DateTime? tarih, int ogun = 1}) async {
     var sorgu = '/menuler/bugun?ogun=$ogun';
     if (tarih != null) {
-      final tarihStr =
-          '${tarih.year.toString().padLeft(4, '0')}-${tarih.month.toString().padLeft(2, '0')}-${tarih.day.toString().padLeft(2, '0')}';
-      sorgu += '&tarih=$tarihStr';
+      sorgu += '&tarih=${_tarihIso(tarih)}';
     }
     final data = await _get(sorgu) as Map<String, dynamic>;
     return Menu.fromJson(data);
   }
 
-  /// GET /api/menuler?yil=2026&ay=10&ogun=1
-  /// Aylık yemek takvimi ekranı için seçili ayın tüm menülerini getirir.
+  /// GET /api/menuler?yil=2026&ay=11&ogun=1 (ogun verilmezse tüm öğünler döner)
   Future<List<Menu>> getAylikMenuler({
     required int yil,
     required int ay,
-    int ogun = 1,
+    int? ogun,
   }) async {
-    try {
-      final data = await _get('/menuler?yil=$yil&ay=$ay&ogun=$ogun') as List<dynamic>;
-      return data.map((e) => Menu.fromJson(e as Map<String, dynamic>)).toList();
-    } catch (_) {
-      // Eğer /api/menuler uç noktası henüz boşsa veya erişilemezse bugünün menüsünü yedek olarak döndür
-      final bugun = await getGunlukMenu(ogun: ogun);
-      return [bugun];
-    }
+    final ogunParam = ogun != null ? '&ogun=$ogun' : '';
+    final data = await _get('/menuler?yil=$yil&ay=$ay$ogunParam') as List<dynamic>;
+    return data.map((e) => Menu.fromJson(e as Map<String, dynamic>)).toList();
   }
 
-  /// GET /api/menuler/bugun?ogun=1 (1: Öğle, 2: Akşam)
+  /// POST /api/menuler (Yönetici)
+  Future<Menu> createMenu({
+    required DateTime tarih,
+    required OgunTuru ogun,
+    required bool tatilMi,
+    String? aciklama,
+    required List<int> yemekIdleri,
+  }) async {
+    final data = await _postAuth('/menuler', {
+      'tarih': _tarihIso(tarih),
+      'ogun': ogun.deger,
+      'tatilMi': tatilMi,
+      'aciklama': tatilMi ? aciklama?.trim() : (aciklama?.trim().isEmpty ?? true ? null : aciklama?.trim()),
+      'yemekIdleri': tatilMi ? <int>[] : yemekIdleri,
+    }) as Map<String, dynamic>;
+    return Menu.fromJson(data);
+  }
+
+  /// PUT /api/menuler/{id} (Yönetici)
+  Future<void> updateMenu({
+    required int id,
+    required DateTime tarih,
+    required OgunTuru ogun,
+    required bool tatilMi,
+    String? aciklama,
+    required List<int> yemekIdleri,
+  }) async {
+    await _putAuth('/menuler/$id', {
+      'tarih': _tarihIso(tarih),
+      'ogun': ogun.deger,
+      'tatilMi': tatilMi,
+      'aciklama': tatilMi ? aciklama?.trim() : (aciklama?.trim().isEmpty ?? true ? null : aciklama?.trim()),
+      'yemekIdleri': tatilMi ? <int>[] : yemekIdleri,
+    });
+  }
+
+  /// DELETE /api/menuler/{id} (Yönetici)
+  Future<void> deleteMenu(int id) async {
+    await _deleteAuth('/menuler/$id');
+  }
+
+  /// GET /api/menuler/bugun?ogun=1 (1: Öğle, 2: Akşam, 3: Vejetaryen)
   Future<Map<String, dynamic>> getBugununMenusu({int ogun = 1}) async {
     return await _get('/menuler/bugun?ogun=$ogun') as Map<String, dynamic>;
   }

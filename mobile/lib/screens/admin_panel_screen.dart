@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import 'admin_food_category_screen.dart';
+import 'admin_menu_management_screen.dart';
 
+/// Yalnızca Yönetici rolüne açık Yönetim Paneli Ana Ekranı (4–5. Hafta).
 class AdminPanelScreen extends StatelessWidget {
   const AdminPanelScreen({super.key});
 
@@ -60,36 +63,56 @@ class AdminPanelScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            const Card(
+            Card(
               child: ListTile(
-                leading: Icon(Icons.restaurant_menu),
-                title: Text('Menü Yönetimi (CRUD)'),
-                subtitle: Text('Günlük öğle ve akşam menülerini ekle, düzenle veya sil'),
-                trailing: Icon(Icons.chevron_right),
+                leading: const Icon(Icons.restaurant_menu),
+                title: const Text('Menü Yönetimi (CRUD)'),
+                subtitle: const Text('Günlük öğle, akşam ve vejetaryen menülerini ekle, düzenle veya sil'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AdminMenuManagementScreen()),
+                ),
               ),
             ),
-            const Card(
+            Card(
               child: ListTile(
-                leading: Icon(Icons.fastfood),
-                title: Text('Yemek ve Kategori Yönetimi (CRUD)'),
-                subtitle: Text('Yemekleri, kategorileri ve kalori değerlerini yönet'),
-                trailing: Icon(Icons.chevron_right),
+                leading: const Icon(Icons.fastfood),
+                title: const Text('Yemek ve Kategori Yönetimi (CRUD)'),
+                subtitle: const Text('Yemekleri, kategorileri ve kalori değerlerini ekle, düzenle veya sil'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AdminFoodCategoryScreen()),
+                ),
               ),
             ),
-            const Card(
+            Card(
               child: ListTile(
-                leading: Icon(Icons.upload_file),
-                title: Text('Aylık Excel Menü Yükleme'),
-                subtitle: Text('Üniversitenin öğle/akşam Excel menü dosyalarını içe aktar'),
-                trailing: Icon(Icons.chevron_right),
+                leading: const Icon(Icons.upload_file),
+                title: const Text('Aylık Excel Menü Yükleme'),
+                subtitle: const Text('Üniversitenin öğle/akşam/vejetaryen Excel dosyalarını içe aktar (Efe – 5. Hafta)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Excel yükleme arayüzü 5. hafta 2. görev kapsamında entegre edilecektir.'),
+                    ),
+                  );
+                },
               ),
             ),
-            const Card(
+            Card(
               child: ListTile(
-                leading: Icon(Icons.rate_review),
-                title: Text('Öğrenci Yorum Moderasyonu'),
-                subtitle: Text('Yapılan yorumları onayla veya sil'),
-                trailing: Icon(Icons.chevron_right),
+                leading: const Icon(Icons.rate_review),
+                title: const Text('Öğrenci Yorum Moderasyonu'),
+                subtitle: const Text('Yapılan yorumları onayla veya sil (6. Hafta)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Yorum moderasyonu 6. hafta kapsamında eklenecektir.'),
+                    ),
+                  );
+                },
               ),
             ),
           ],
