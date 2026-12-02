@@ -183,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  ...menu.yemekler.map((yemek) => _YemekKarti(yemek: yemek)),
+                  ...menu.yemekler.map((yemek) => _YemekKarti(yemek: yemek, menuId: menu.id)),
                 ],
               );
             },
@@ -238,7 +238,8 @@ class _TatilKarti extends StatelessWidget {
 
 class _YemekKarti extends StatelessWidget {
   final Yemek yemek;
-  const _YemekKarti({required this.yemek});
+  final int menuId;
+  const _YemekKarti({required this.yemek, required this.menuId});
 
   IconData _kategoriIkonu(String kategori) {
     final k = kategori.toLowerCase();
@@ -271,7 +272,9 @@ class _YemekKarti extends StatelessWidget {
           ],
         ),
         onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => FoodDetailRatingScreen(yemek: yemek)),
+          MaterialPageRoute(
+            builder: (_) => FoodDetailRatingScreen(yemek: yemek, menuId: menuId),
+          ),
         ),
       ),
     );

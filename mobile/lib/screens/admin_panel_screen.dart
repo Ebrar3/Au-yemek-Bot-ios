@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import 'admin_comment_moderation_screen.dart';
 import 'admin_food_category_screen.dart';
 import 'admin_menu_management_screen.dart';
 
@@ -104,15 +105,13 @@ class AdminPanelScreen extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.rate_review),
                 title: const Text('Öğrenci Yorum Moderasyonu'),
-                subtitle: const Text('Yapılan yorumları onayla veya sil (6. Hafta)'),
+                subtitle: const Text('Yapılan yorumları onayla, onayını kaldır veya sil'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Yorum moderasyonu 6. hafta kapsamında eklenecektir.'),
-                    ),
-                  );
-                },
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AdminCommentModerationScreen(),
+                  ),
+                ),
               ),
             ),
           ],
