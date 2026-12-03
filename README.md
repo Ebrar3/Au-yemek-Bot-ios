@@ -28,7 +28,7 @@ Ankara Üniversitesi öğrencilerinin ve personelinin aylık yemekhane menüleri
 - [x] **3. Hafta:** `MenulerController` tam CRUD, `ClosedXML` ile aylık Excel menü ayrıştırma (kalori ayıklama, resmi tatil algılama, baskın aya göre hatalı tarih düzeltme), Flutter Günlük Menü ve Aylık Yemek Takvimi ekranları, **Ekim & Kasım 2026 (Öğle / Akşam / Vejetaryen)** menü entegrasyonu.
 - [x] **4. Hafta:** ASP.NET Core Identity + JWT Bearer kimlik doğrulama (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`), `Yönetici` / `Öğrenci` rolleri, tüm yönetim CRUD uç noktalarında `[Authorize(Roles = "Yönetici")]` koruması, Flutter Giriş/Kayıt ekranları ve Yönetici Paneli rol kilidi.
 - [x] **5. Hafta (Görev 1 – Arife):** Mobil uygulamada yalnızca Yönetici rolüne açık **Menü Yönetimi (CRUD)** ve **Yemek & Kategori Yönetimi (CRUD)** ekranları, tam form doğrulamaları ve JWT Bearer entegrasyonu.
-- [ ] **5. Hafta (Görev 2 – Efe):** `MenuYuklemeleri` tablosu/migration'ı ve mobil yönetim panelinden aylık Excel menü dosyası yükleme ekranı.
+- [x] **5. Hafta (Görev 2 – Efe):** `MenuYuklemeleri` tablosu/migration'ı, geçmiş yükleme uç noktası (`/api/menuler/excel-yuklemeleri`) ve mobil yönetim panelinden aylık Excel menü dosyası yükleme ekranı (`AdminExcelUploadScreen`).
 - [ ] **6. Hafta:** `Degerlendirmeler` API uç noktaları (1–5 puan, yorum, ortalama puan, moderasyon) ve Flutter Puanlama / En Beğenilen Yemekler ekranlarının canlı bağlantısı.
 - [ ] **7. Hafta:** Seçenek/buton tabanlı `BotServisi` (`/api/bot/adim`) ve etkileşimli Flutter Sohbet Botu ekranı.
 - [ ] **8. Hafta:** Telegram Bot API (`Telegram.Bot`) Inline Keyboard entegrasyonu ve `fl_chart` memnuniyet grafikleri.
@@ -150,7 +150,8 @@ flutter run -d chrome
 | **Menüler** | `GET` | `/api/menuler?yil=&ay=&ogun=` | Herkese Açık | Aylık menü listesi (`ogun`: `1` Öğle, `2` Akşam, `3` Vejetaryen) |
 | **Menüler** | `GET` | `/api/menuler/bugun?ogun=&tarih=` | Herkese Açık | Seçilen tarih ve öğünün menüsü |
 | **Menüler** | `POST / PUT / DELETE` | `/api/menuler` / `/api/menuler/{id}` | 🛡️ Yalnızca Yönetici | Menü ekleme, güncelleme, silme |
-| **Menüler** | `POST` | `/api/menuler/excel-yukle` | 🛡️ Yalnızca Yönetici | `multipart/form-data` ile aylık `.xlsx` menü içe aktarma |
+| **Menüler** | `POST` | `/api/menuler/excel-yukle` | 🛡️ Yalnızca Yönetici | `multipart/form-data` ile aylık `.xlsx` menü içe aktarma ve `MenuYuklemeleri` kaydı |
+| **Menüler** | `GET` | `/api/menuler/excel-yuklemeleri` | 🛡️ Yalnızca Yönetici | Geçmiş Excel menü yükleme kayıtları ve uyarı geçmişi |
 | **Yemekler** | `GET` | `/api/yemekler?kategoriId=&ara=` | Herkese Açık | Yemek listeleme, kategori filtresi ve Türkçe duyarsız arama |
 | **Yemekler** | `POST / PUT / DELETE` | `/api/yemekler` / `/api/yemekler/{id}` | 🛡️ Yalnızca Yönetici | Yemek ekleme, güncelleme, silme (kullanımdaysa `409 Conflict`) |
 | **Kategoriler** | `GET` | `/api/kategoriler` | Herkese Açık | Kategorileri yemek sayısıyla listeler |

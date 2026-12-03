@@ -32,6 +32,9 @@ public class Menu
     [StringLength(200, ErrorMessage = "Menü açıklaması en fazla 200 karakter olabilir.")]
     public string? Aciklama { get; set; }
 
+    public int? MenuYuklemeId { get; set; }
+    public MenuYukleme? MenuYukleme { get; set; }
+
     public ICollection<MenuYemek> MenuYemekleri { get; set; } = new List<MenuYemek>();
     public ICollection<Degerlendirme> Degerlendirmeler { get; set; } = new List<Degerlendirme>();
 }

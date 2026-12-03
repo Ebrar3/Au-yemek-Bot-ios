@@ -19,6 +19,7 @@ public class YemekBotDbContext : IdentityDbContext<Kullanici>
     public DbSet<Menu> Menuler => Set<Menu>();
     public DbSet<MenuYemek> MenuYemekleri => Set<MenuYemek>();
     public DbSet<Degerlendirme> Degerlendirmeler => Set<Degerlendirme>();
+    public DbSet<MenuYukleme> MenuYuklemeleri => Set<MenuYukleme>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -71,7 +72,20 @@ public class YemekBotDbContext : IdentityDbContext<Kullanici>
             .HasForeignKey(d => d.YemekId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // 5. Başlangıç (Seed) Verileri: Kategoriler ve Örnek Yemekler
+        // 5. Excel Menü Yükleme geçmişi ilişkileri (Kullanıcı 1–N ve Menü 1–N)
+        modelBuilder.Entity<MenuYukleme>()
+            .HasOne(my => my.YukleyenKullanici)
+            .WithMany(k => k.MenuYuklemeleri)
+            .HasForeignKey(my => my.YukleyenKullaniciId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Menu>()
+            .HasOne(m => m.MenuYukleme)
+            .WithMany(my => my.Menuler)
+            .HasForeignKey(m => m.MenuYuklemeId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // 6. Başlangıç (Seed) Verileri: Kategoriler ve Örnek Yemekler
         modelBuilder.Entity<Kategori>().HasData(
             new Kategori { Id = 1, Ad = "Çorba", Sira = 1 },
             new Kategori { Id = 2, Ad = "Ana Yemek", Sira = 2 },
