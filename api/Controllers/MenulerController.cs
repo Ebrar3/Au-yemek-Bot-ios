@@ -288,8 +288,8 @@ public class MenulerController : ControllerBase
                 my.Yemek?.Kategori?.Ad ?? string.Empty,
                 my.Sira,
                 my.Yemek?.Kalori,
-                my.Yemek != null && my.Yemek.Degerlendirmeler.Any()
-                    ? Math.Round(my.Yemek.Degerlendirmeler.Average(d => (double)d.Puan), 2)
+                my.Yemek != null && my.Yemek.Degerlendirmeler.Any(d => d.Onaylandi)
+                    ? Math.Round(my.Yemek.Degerlendirmeler.Where(d => d.Onaylandi).Average(d => (double)d.Puan), 2)
                     : null
             ))
             .ToList();
