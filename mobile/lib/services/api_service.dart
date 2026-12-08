@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import '../models/excel_yukleme.dart';
 import '../models/kategori.dart';
 import '../models/menu.dart';
 import '../models/yemek.dart';
@@ -57,9 +58,14 @@ class ApiService {
   }
 
   /// Ortak GET yardımcı metodu: hata kodlarını tek yerde ele alır.
-  Future<dynamic> _get(String yol) async {
+  Future<dynamic> _get(String yol, {bool yetkili = false}) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$yol');
-    final response = await _client.get(uri).timeout(_zamanAsimi);
+    final response = await _client
+        .get(
+          uri,
+          headers: yetkili ? AuthService.instance.yetkiBasliklari : null,
+        )
+        .timeout(_zamanAsimi);
     if (response.statusCode == 200) {
       return jsonDecode(utf8.decode(response.bodyBytes));
     }
@@ -269,6 +275,51 @@ class ApiService {
   /// DELETE /api/menuler/{id} (Yönetici)
   Future<void> deleteMenu(int id) async {
     await _deleteAuth('/menuler/$id');
+  }
+
+  // ------------------------------------------------------------------ Excel Menü Yükleme (5. Hafta)
+
+  /// POST /api/menuler/excel-yukle (Yalnızca Yönetici – multipart/form-data + JWT Bearer)
+  Future<ExcelYuklemeSonuc> uploadExcelMenu({
+    required List<int> dosyaBaytlari,
+    required String dosyaAdi,
+    OgunTuru? ogun,
+  }) async {
+    final uri = Uri.parse('${ApiConfig.baseUrl}/menuler/excel-yukle');
+    final istek = http.MultipartRequest('POST', uri);
+
+    final token = AuthService.instance.jwtToken;
+    if (token != null && token.isNotEmpty) {
+      istek.headers['Authorization'] = 'Bearer $token';
+    }
+
+    if (ogun != null) {
+      istek.fields['ogun'] = ogun.deger.toString();
+    }
+
+    istek.files.add(
+      http.MultipartFile.fromBytes(
+        'dosya',
+        dosyaBaytlari,
+        filename: dosyaAdi,
+      ),
+    );
+
+    final akisYanit = await _client.send(istek).timeout(const Duration(seconds: 30));
+    final response = await http.Response.fromStream(akisYanit);
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final data = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      return ExcelYuklemeSonuc.fromJson(data);
+    }
+
+    throw Exception(_hataMesajiniCoz(response));
+  }
+
+  /// GET /api/menuler/excel-yuklemeleri (Yalnızca Yönetici – JWT Bearer)
+  Future<List<MenuYuklemeKaydi>> getExcelYuklemeleri({int limit = 50}) async {
+    final data = await _get('/menuler/excel-yuklemeleri?limit=$limit', yetkili: true) as List<dynamic>;
+    return data.map((e) => MenuYuklemeKaydi.fromJson(e as Map<String, dynamic>)).toList();
   }
 
   /// GET /api/menuler/bugun?ogun=1 (1: Öğle, 2: Akşam, 3: Vejetaryen)

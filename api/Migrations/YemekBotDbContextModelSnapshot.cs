@@ -195,6 +195,9 @@ namespace AuBot.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("MenuYuklemeId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Ogun")
                         .HasColumnType("int");
 
@@ -208,6 +211,8 @@ namespace AuBot.Api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MenuYuklemeId");
 
                     b.HasIndex("Tarih", "Ogun")
                         .IsUnique();
@@ -231,6 +236,56 @@ namespace AuBot.Api.Migrations
                     b.HasIndex("YemekId");
 
                     b.ToTable("MenuYemekleri");
+                });
+
+            modelBuilder.Entity("AuBot.Api.Models.MenuYukleme", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Ay")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DosyaAdi")
+                        .IsRequired()
+                        .HasMaxLength(260)
+                        .HasColumnType("nvarchar(260)");
+
+                    b.Property<int>("EklenenMenuSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GuncellenenMenuSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Ogun")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TatilGunuSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Uyarilar")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("YeniYemekSayisi")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Yil")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("YuklemeTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("YukleyenKullaniciId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("YukleyenKullaniciId");
+
+                    b.ToTable("MenuYuklemeleri");
                 });
 
             modelBuilder.Entity("AuBot.Api.Models.Yemek", b =>
@@ -489,6 +544,16 @@ namespace AuBot.Api.Migrations
                     b.Navigation("Yemek");
                 });
 
+            modelBuilder.Entity("AuBot.Api.Models.Menu", b =>
+                {
+                    b.HasOne("AuBot.Api.Models.MenuYukleme", "MenuYukleme")
+                        .WithMany("Menuler")
+                        .HasForeignKey("MenuYuklemeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("MenuYukleme");
+                });
+
             modelBuilder.Entity("AuBot.Api.Models.MenuYemek", b =>
                 {
                     b.HasOne("AuBot.Api.Models.Menu", "Menu")
@@ -506,6 +571,16 @@ namespace AuBot.Api.Migrations
                     b.Navigation("Menu");
 
                     b.Navigation("Yemek");
+                });
+
+            modelBuilder.Entity("AuBot.Api.Models.MenuYukleme", b =>
+                {
+                    b.HasOne("AuBot.Api.Models.Kullanici", "YukleyenKullanici")
+                        .WithMany("MenuYuklemeleri")
+                        .HasForeignKey("YukleyenKullaniciId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("YukleyenKullanici");
                 });
 
             modelBuilder.Entity("AuBot.Api.Models.Yemek", b =>
@@ -578,6 +653,8 @@ namespace AuBot.Api.Migrations
             modelBuilder.Entity("AuBot.Api.Models.Kullanici", b =>
                 {
                     b.Navigation("Degerlendirmeler");
+
+                    b.Navigation("MenuYuklemeleri");
                 });
 
             modelBuilder.Entity("AuBot.Api.Models.Menu", b =>
@@ -585,6 +662,11 @@ namespace AuBot.Api.Migrations
                     b.Navigation("Degerlendirmeler");
 
                     b.Navigation("MenuYemekleri");
+                });
+
+            modelBuilder.Entity("AuBot.Api.Models.MenuYukleme", b =>
+                {
+                    b.Navigation("Menuler");
                 });
 
             modelBuilder.Entity("AuBot.Api.Models.Yemek", b =>

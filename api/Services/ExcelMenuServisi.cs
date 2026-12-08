@@ -47,7 +47,12 @@ public partial class ExcelMenuServisi
     /// <summary>Excel'den okunan ham satır.</summary>
     private sealed record ExcelSatiri(int SatirNo, DateOnly Tarih, string[] YemekHucreleri, string ToplamHucresi);
 
-    public async Task<ExcelYuklemeSonucDto> YukleAsync(Stream akis, string dosyaAdi, OgunTuru? ogun, CancellationToken ct = default)
+    public async Task<ExcelYuklemeSonucDto> YukleAsync(
+        Stream akis,
+        string dosyaAdi,
+        OgunTuru? ogun,
+        string? yukleyenKullaniciId = null,
+        CancellationToken ct = default)
     {
         var uyarilar = new List<string>();
 
@@ -76,8 +81,8 @@ public partial class ExcelMenuServisi
             var (yil, ay) = BaskinAyiBul(satirlar);
             satirlar = TarihleriDuzelt(satirlar, yil, ay, uyarilar);
 
-            // 3) Veritabanına aktar
-            return await VeritabaninaAktarAsync(satirlar, dosyaAdi, gercekOgun, yil, ay, uyarilar, ct);
+            // 3) Veritabanına aktar ve MenuYuklemeleri geçmiş kaydını oluştur
+            return await VeritabaninaAktarAsync(satirlar, dosyaAdi, gercekOgun, yil, ay, yukleyenKullaniciId, uyarilar, ct);
         }
     }
 
@@ -189,7 +194,7 @@ public partial class ExcelMenuServisi
 
     private async Task<ExcelYuklemeSonucDto> VeritabaninaAktarAsync(
         List<ExcelSatiri> satirlar, string dosyaAdi, OgunTuru ogun, int yil, int ay,
-        List<string> uyarilar, CancellationToken ct)
+        string? yukleyenKullaniciId, List<string> uyarilar, CancellationToken ct)
     {
         // Kategoriler Excel sütun sırasına göre: B=1 Çorba, C=2 Ana Yemek, D=3 Yardımcı, E=4 Tatlı/Salata
         var kategoriler = await _db.Kategoriler.ToDictionaryAsync(k => k.Sira, ct);
@@ -209,6 +214,18 @@ public partial class ExcelMenuServisi
             .Include(m => m.MenuYemekleri)
             .Where(m => m.Ogun == ogun && m.Tarih >= ilkGun && m.Tarih <= sonGun)
             .ToDictionaryAsync(m => m.Tarih, ct);
+
+        var temizDosyaAdi = Path.GetFileName(dosyaAdi);
+        var yuklemeKaydi = new MenuYukleme
+        {
+            DosyaAdi = temizDosyaAdi,
+            Yil = yil,
+            Ay = ay,
+            Ogun = ogun,
+            YukleyenKullaniciId = yukleyenKullaniciId,
+            YuklemeTarihi = DateTime.UtcNow
+        };
+        _db.MenuYuklemeleri.Add(yuklemeKaydi);
 
         int eklenen = 0, guncellenen = 0, tatil = 0, yeniYemek = 0;
 
@@ -266,16 +283,34 @@ public partial class ExcelMenuServisi
             menu.TatilMi = tatilMi;
             menu.Aciklama = aciklama;
             menu.ToplamKalori = toplamKalori;
+            menu.MenuYukleme = yuklemeKaydi;
             MenuIslemleri.YemekleriEsitle(menu, menuYemekleri);
         }
+
+        yuklemeKaydi.EklenenMenuSayisi = eklenen;
+        yuklemeKaydi.GuncellenenMenuSayisi = guncellenen;
+        yuklemeKaydi.TatilGunuSayisi = tatil;
+        yuklemeKaydi.YeniYemekSayisi = yeniYemek;
+        yuklemeKaydi.Uyarilar = uyarilar.Count > 0 ? string.Join("\n", uyarilar) : null;
 
         // Tüm değişiklikler tek seferde (tek transaction) kaydedilir: ya hepsi ya hiçbiri
         await _db.SaveChangesAsync(ct);
 
         _logger.LogInformation("Excel aktarıldı: {Dosya} – {Eklenen} eklendi, {Guncellenen} güncellendi, {Uyari} uyarı",
-            dosyaAdi, eklenen, guncellenen, uyarilar.Count);
+            temizDosyaAdi, eklenen, guncellenen, uyarilar.Count);
 
-        return new ExcelYuklemeSonucDto(dosyaAdi, ogun, yil, ay, eklenen, guncellenen, tatil, yeniYemek, uyarilar);
+        return new ExcelYuklemeSonucDto(
+            yuklemeKaydi.Id,
+            temizDosyaAdi,
+            ogun,
+            MenuIslemleri.OgunAdi(ogun),
+            yil,
+            ay,
+            eklenen,
+            guncellenen,
+            tatil,
+            yeniYemek,
+            uyarilar);
     }
 
     private static (string Ad, int? Kalori) YemekHucresiniAyristir(string hucre)

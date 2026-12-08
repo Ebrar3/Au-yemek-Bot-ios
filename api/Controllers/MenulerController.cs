@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AuBot.Api.Data;
 using AuBot.Api.Dtos;
 using AuBot.Api.Models;
@@ -248,16 +249,64 @@ public class MenulerController : ControllerBase
         if (istek.Dosya is null || istek.Dosya.Length == 0)
             return BadRequest(new { Mesaj = "Yüklenecek Excel dosyası boş olamaz." });
 
+        var uzanti = Path.GetExtension(istek.Dosya.FileName);
+        if (!string.Equals(uzanti, ".xlsx", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { Mesaj = "Yalnızca .xlsx uzantılı Excel dosyaları desteklenmektedir." });
+
+        var yukleyenKullaniciId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         try
         {
             await using var akis = istek.Dosya.OpenReadStream();
-            var sonuc = await _excelServisi.YukleAsync(akis, istek.Dosya.FileName, istek.Ogun, ct);
+            var sonuc = await _excelServisi.YukleAsync(akis, istek.Dosya.FileName, istek.Ogun, yukleyenKullaniciId, ct);
             return Ok(sonuc);
         }
         catch (ExcelFormatHatasi ex)
         {
             return BadRequest(new { Mesaj = ex.Message });
         }
+    }
+
+    // GET: api/menuler/excel-yuklemeleri
+    /// <summary>
+    /// Yönetici tarafından yüklenen geçmiş Excel menü kayıtlarını ve uyarılarını listeler (5. Hafta).
+    /// </summary>
+    [HttpGet("excel-yuklemeleri")]
+    [Authorize(Roles = Roller.Yonetici)]
+    [ProducesResponseType(typeof(IEnumerable<MenuYuklemeDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IEnumerable<MenuYuklemeDto>>> GetExcelYuklemeleri([FromQuery] int limit = 50)
+    {
+        var sinir = Math.Clamp(limit, 1, 100);
+        var kayitlar = await _db.MenuYuklemeleri
+            .AsNoTracking()
+            .Include(x => x.YukleyenKullanici)
+            .OrderByDescending(x => x.YuklemeTarihi)
+            .ThenByDescending(x => x.Id)
+            .Take(sinir)
+            .ToListAsync();
+
+        var sonuc = kayitlar.Select(x => new MenuYuklemeDto(
+            x.Id,
+            x.DosyaAdi,
+            x.Yil,
+            x.Ay,
+            x.Ogun,
+            MenuIslemleri.OgunAdi(x.Ogun),
+            x.YukleyenKullaniciId,
+            x.YukleyenKullanici?.AdSoyad ?? "Sistem (Otomatik Başlangıç)",
+            x.YuklemeTarihi,
+            x.EklenenMenuSayisi,
+            x.GuncellenenMenuSayisi,
+            x.TatilGunuSayisi,
+            x.YeniYemekSayisi,
+            string.IsNullOrWhiteSpace(x.Uyarilar)
+                ? Array.Empty<string>()
+                : x.Uyarilar.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+        ));
+
+        return Ok(sonuc);
     }
 
     private async Task<List<Yemek>?> YemekleriGetirAsync(List<int> yemekIdleri)
