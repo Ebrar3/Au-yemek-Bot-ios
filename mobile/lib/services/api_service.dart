@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import '../models/degerlendirme.dart';
 import '../models/excel_yukleme.dart';
 import '../models/kategori.dart';
 import '../models/menu.dart';
@@ -330,5 +331,99 @@ class ApiService {
   /// GET /api/bot/adim
   Future<Map<String, dynamic>> getBotAdim({String secenek = 'bugun_ogle'}) async {
     return await _get('/bot/adim?secenek=$secenek') as Map<String, dynamic>;
+  }
+
+  // ------------------------------------------------------------------ Değerlendirmeler (6. Hafta)
+
+  /// GET /api/degerlendirmeler/yemek/{yemekId}
+  /// Seçilen yemeğe ait onaylanmış öğrenci yorum ve puanlarını listeler.
+  Future<List<Degerlendirme>> getYemekDegerlendirmeleri(int yemekId) async {
+    final data = await _get('/degerlendirmeler/yemek/$yemekId') as List<dynamic>;
+    return data
+        .map((e) => Degerlendirme.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// POST /api/degerlendirmeler (Giriş yapmış kullanıcı – JWT Bearer)
+  /// Öğrencinin bir menüdeki yemeğe 1–5 arası puan ve isteğe bağlı yorum eklemesini sağlar.
+  Future<Degerlendirme> createDegerlendirme({
+    required int menuId,
+    required int yemekId,
+    required int puan,
+    String? yorum,
+  }) async {
+    final temizYorum = yorum?.trim();
+    final data = await _postAuth('/degerlendirmeler', {
+      'menuId': menuId,
+      'yemekId': yemekId,
+      'puan': puan,
+      'yorum': (temizYorum == null || temizYorum.isEmpty) ? null : temizYorum,
+    }) as Map<String, dynamic>;
+    return Degerlendirme.fromJson(data);
+  }
+
+  /// GET /api/degerlendirmeler/istatistikler
+  /// En beğenilen ve en az beğenilen yemekleri getirir.
+  /// Uç nokta henüz API'de yayında değilse /api/yemekler verisinden hesaplanan yedek listeyi döndürür.
+  Future<PopulerYemeklerYanit> getPopulerYemekler() async {
+    try {
+      final data = await _get('/degerlendirmeler/istatistikler') as Map<String, dynamic>;
+      return PopulerYemeklerYanit.fromJson(data);
+    } catch (_) {
+      final yemekler = await getYemekler();
+      final puanlilar = yemekler.where((y) => y.ortalamaPuan != null).toList();
+      final kaynak = puanlilar.isNotEmpty ? puanlilar : yemekler;
+
+      final istatistikler = kaynak
+          .map(
+            (y) => YemekPuanIstatistik(
+              yemekId: y.id,
+              yemekAdi: y.ad,
+              kategoriId: y.kategoriId,
+              kategoriAdi: y.kategoriAdi,
+              kalori: y.kalori,
+              ortalamaPuan: y.ortalamaPuan ?? 0.0,
+              degerlendirmeSayisi: y.ortalamaPuan != null ? 1 : 0,
+            ),
+          )
+          .toList();
+
+      final enIyi = [...istatistikler]
+        ..sort((a, b) => b.ortalamaPuan.compareTo(a.ortalamaPuan));
+      final enAz = [...istatistikler]
+        ..sort((a, b) => a.ortalamaPuan.compareTo(b.ortalamaPuan));
+
+      return PopulerYemeklerYanit(
+        enBegenilenler: enIyi.take(10).toList(),
+        enAzBegenilenler: enAz.take(10).toList(),
+      );
+    }
+  }
+
+  /// GET /api/degerlendirmeler/moderasyon (Yalnızca Yönetici – JWT Bearer)
+  /// Yönetici moderasyonu için tüm değerlendirmeleri (isteğe bağlı onay filtresiyle) listeler.
+  Future<List<Degerlendirme>> getModerasyonDegerlendirmeleri({bool? onaylandi}) async {
+    final filtre = onaylandi != null ? '?onaylandi=$onaylandi' : '';
+    final data = await _get('/degerlendirmeler/moderasyon$filtre', yetkili: true) as List<dynamic>;
+    return data
+        .map((e) => Degerlendirme.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// PUT /api/degerlendirmeler/{id}/onay (Yalnızca Yönetici – JWT Bearer)
+  /// Öğrenci yorumunu onaylar veya onayını kaldırır.
+  Future<void> updateDegerlendirmeOnay({
+    required int id,
+    required bool onaylandi,
+  }) async {
+    await _putAuth('/degerlendirmeler/$id/onay', {
+      'onaylandi': onaylandi,
+    });
+  }
+
+  /// DELETE /api/degerlendirmeler/{id} (Yalnızca Yönetici – JWT Bearer)
+  /// Uygunsuz öğrenci yorumunu kalıcı olarak siler.
+  Future<void> deleteDegerlendirme(int id) async {
+    await _deleteAuth('/degerlendirmeler/$id');
   }
 }

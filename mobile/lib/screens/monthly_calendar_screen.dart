@@ -327,7 +327,10 @@ class _SeciliGunMenuDetayi extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => FoodDetailRatingScreen(yemek: y),
+                    builder: (_) => FoodDetailRatingScreen(
+                      yemek: y,
+                      menuId: menu!.id,
+                    ),
                   ),
                 ),
               ),
