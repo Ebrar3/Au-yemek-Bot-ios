@@ -85,16 +85,38 @@ public class ExcelYuklemeIstegiDto
 }
 
 /// <summary>
-/// Excel aktarımının özeti: kaç menü eklendi/güncellendi ve dosyada bulunan sorunlar.
+/// Excel aktarımının özeti: kaç menü eklendi/güncellendi, oluşturulan yükleme kaydı ID'si ve dosyada bulunan sorunlar.
 /// </summary>
 public record ExcelYuklemeSonucDto(
+    int MenuYuklemeId,
     string DosyaAdi,
     OgunTuru Ogun,
+    string OgunAdi,
     int Yil,
     int Ay,
     int EklenenMenu,
     int GuncellenenMenu,
     int TatilGunu,
     int YeniYemek,
+    IReadOnlyList<string> Uyarilar
+);
+
+/// <summary>
+/// MenuYuklemeleri tablosundaki geçmiş Excel menü yükleme kayıtları (5. Hafta).
+/// </summary>
+public record MenuYuklemeDto(
+    int Id,
+    string DosyaAdi,
+    int Yil,
+    int Ay,
+    OgunTuru Ogun,
+    string OgunAdi,
+    string? YukleyenKullaniciId,
+    string YukleyenKullaniciAdi,
+    DateTime YuklemeTarihi,
+    int EklenenMenuSayisi,
+    int GuncellenenMenuSayisi,
+    int TatilGunuSayisi,
+    int YeniYemekSayisi,
     IReadOnlyList<string> Uyarilar
 );

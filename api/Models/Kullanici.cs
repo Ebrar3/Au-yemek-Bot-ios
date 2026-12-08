@@ -16,4 +16,5 @@ public class Kullanici : IdentityUser
     public DateTime KayitTarihi { get; set; } = DateTime.UtcNow;
 
     public ICollection<Degerlendirme> Degerlendirmeler { get; set; } = new List<Degerlendirme>();
+    public ICollection<MenuYukleme> MenuYuklemeleri { get; set; } = new List<MenuYukleme>();
 }

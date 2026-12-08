@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'admin_comment_moderation_screen.dart';
+import 'admin_excel_upload_screen.dart';
 import 'admin_food_category_screen.dart';
 import 'admin_menu_management_screen.dart';
 
@@ -90,15 +91,11 @@ class AdminPanelScreen extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.upload_file),
                 title: const Text('Aylık Excel Menü Yükleme'),
-                subtitle: const Text('Üniversitenin öğle/akşam/vejetaryen Excel dosyalarını içe aktar (Efe – 5. Hafta)'),
+                subtitle: const Text('Üniversitenin öğle/akşam/vejetaryen Excel dosyalarını içe aktar ve geçmişi gör'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Excel yükleme arayüzü 5. hafta 2. görev kapsamında entegre edilecektir.'),
-                    ),
-                  );
-                },
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AdminExcelUploadScreen()),
+                ),
               ),
             ),
             Card(
