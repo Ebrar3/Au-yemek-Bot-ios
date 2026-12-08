@@ -135,6 +135,8 @@ using (var scope = app.Services.CreateScope())
             await excelServisi.YukleAsync(akis, dosyaAdi, ogun);
         }
     }
+
+    await DegerlendirmeSeedVerisi.OrnekDegerlendirmeleriOlusturAsync(servisler);
 }
 
 if (app.Environment.IsDevelopment())

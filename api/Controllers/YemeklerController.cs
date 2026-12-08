@@ -49,8 +49,8 @@ public class YemeklerController : ControllerBase
                 y.KategoriId,
                 y.Kategori!.Ad,
                 y.Kalori,
-                y.Degerlendirmeler.Any()
-                    ? Math.Round(y.Degerlendirmeler.Average(d => (double)d.Puan), 2)
+                y.Degerlendirmeler.Any(d => d.Onaylandi)
+                    ? Math.Round(y.Degerlendirmeler.Where(d => d.Onaylandi).Average(d => (double)d.Puan), 2)
                     : null))
             .ToListAsync();
 
@@ -72,8 +72,8 @@ public class YemeklerController : ControllerBase
                 x.KategoriId,
                 x.Kategori!.Ad,
                 x.Kalori,
-                x.Degerlendirmeler.Any()
-                    ? Math.Round(x.Degerlendirmeler.Average(d => (double)d.Puan), 2)
+                x.Degerlendirmeler.Any(d => d.Onaylandi)
+                    ? Math.Round(x.Degerlendirmeler.Where(d => d.Onaylandi).Average(d => (double)d.Puan), 2)
                     : null))
             .FirstOrDefaultAsync();
 
