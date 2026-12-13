@@ -21,8 +21,8 @@ class _AdminMenuManagementScreenState extends State<AdminMenuManagementScreen> {
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
   ];
 
-  int _yil = 2026;
-  int _ay = 11; // Yüklü Kasım 2026 menüleriyle başlar; oklarla diğer aylara geçilebilir
+  int _yil = DateTime.now().year;
+  int _ay = DateTime.now().month; // Güncel ay (Aralık 2026) menüleriyle başlar; oklarla diğer aylara geçilebilir
   OgunTuru? _seciliOgunFiltresi; // null = tüm öğünler
   List<Menu> _menuler = [];
   bool _yukleniyor = true;

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
+import '../models/bot_adim.dart';
 import '../models/degerlendirme.dart';
 import '../models/excel_yukleme.dart';
 import '../models/kategori.dart';
@@ -328,7 +329,25 @@ class ApiService {
     return await _get('/menuler/bugun?ogun=$ogun') as Map<String, dynamic>;
   }
 
-  /// GET /api/bot/adim
+  /// GET /api/bot/adim?secenek=bugun_ogle&tarih=YYYY-MM-DD&ogun=1
+  /// Seçenek / buton tabanlı etkileşimli sohbet botu adım yanıtını döndürür (7. Hafta).
+  Future<BotAdimYanit> getBotAdimYanit({
+    String secenek = 'bugun_ogle',
+    DateTime? tarih,
+    int? ogun,
+  }) async {
+    final sorgu = <String>['secenek=${Uri.encodeQueryComponent(secenek)}'];
+    if (tarih != null) {
+      sorgu.add('tarih=${_tarihIso(tarih)}');
+    }
+    if (ogun != null) {
+      sorgu.add('ogun=$ogun');
+    }
+    final data = await _get('/bot/adim?${sorgu.join('&')}') as Map<String, dynamic>;
+    return BotAdimYanit.fromJson(data);
+  }
+
+  /// GET /api/bot/adim (ham JSON uyumluluğu)
   Future<Map<String, dynamic>> getBotAdim({String secenek = 'bugun_ogle'}) async {
     return await _get('/bot/adim?secenek=$secenek') as Map<String, dynamic>;
   }

@@ -28,8 +28,8 @@ public partial class ExcelMenuServisi
     private static readonly CultureInfo TrKultur = new("tr-TR");
     private const int YemekSutunSayisi = 4; // B, C, D, E
 
-    // "MAHLUTA ÇORBA (204 kkal)" → ad = "MAHLUTA ÇORBA", kalori = 204
-    [GeneratedRegex(@"^(?<ad>.*?)\s*\(\s*(?<kalori>\d+)\s*kk?al\s*\)\s*$", RegexOptions.IgnoreCase)]
+    // "MAHLUTA ÇORBA (204 kkal)", "SEBZE ÇORBA(150 kkal)", "BEYPAZARI BAKLAVASI 420 kkal)" → ad ve kalori ayrıştırılır
+    [GeneratedRegex(@"^(?<ad>.*?)\s*\(?\s*(?<kalori>\d+)\s*kk?al\s*\)?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex KaloriDeseni();
 
     [GeneratedRegex(@"\d+")]
