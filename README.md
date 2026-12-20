@@ -32,7 +32,8 @@ Ankara Üniversitesi öğrencilerinin ve personelinin aylık yemekhane menüleri
 - [x] **6. Hafta:** `Degerlendirmeler` API uç noktaları (1–5 puan, yorum, ortalama puan, moderasyon) ve Flutter Puanlama / En Beğenilen Yemekler / Yorum Moderasyonu ekranlarının canlı bağlantısı.
 - [x] **7. Hafta (Görev 1 – Efe):** Seçenek/buton tabanlı `BotServisi` ve `/api/bot/adim` uç noktası (varsayılan Bugün Öğle, Akşam/Vejetaryen geçişi, Ertesi/Önceki Gün Öğle geçiş mantığı, Puanlama ve Yardım/e-posta desteği).
 - [ ] **7. Hafta (Görev 2 – Arife):** Flutter uygulamasında seçenek butonlarıyla çalışan etkileşimli Sohbet Botu ekranı (`BotScreen`), sohbet içinden hızlı puanlama ve Yardım butonu.
-- [ ] **8. Hafta:** Telegram Bot API (`Telegram.Bot`) Inline Keyboard entegrasyonu ve `fl_chart` memnuniyet grafikleri.
+- [x] **8. Hafta (Görev 1 – Efe):** Telegram Bot API (`Telegram.Bot`) Inline Keyboard entegrasyonu (`TelegramBotServisi`, `TelegramBotBackgroundService`, `TelegramAboneleri` tablosu/migration'ı, User Secrets token yönetimi ve `/api/telegram` durum/test uç noktaları).
+- [ ] **8. Hafta (Görev 2 – Arife):** Mobil yönetim panelinde puan/memnuniyet istatistik grafikleri (`fl_chart`) ve Web API güvenlik kontrolleri.
 - [ ] **9. Hafta:** Responsive kontroller, uçtan uca testler ve final gösterim hazırlığı.
 
 ---
@@ -163,6 +164,9 @@ flutter run -d chrome
 | **Değerlendirmeler** | `GET / PUT / DELETE` | `/api/degerlendirmeler/moderasyon`, `/{id}/onay`, `/{id}` | 🛡️ Yalnızca Yönetici | Öğrenci yorum moderasyonu (listeleme, onay/iptal, silme) |
 | **Bot** | `GET` | `/api/bot/adim?secenek=&tarih=&ogun=` | Herkese Açık | Seçenek/buton tabanlı etkileşimli bot adımı (`BotServisi`) |
 | **Bot** | `GET` | `/api/bot/secenekler` | Herkese Açık | Desteklenen bot seçenek kodlarını listeler |
+| **Telegram** | `GET` | `/api/telegram/durum` | Herkese Açık | Telegram Bot arka plan servisi durumu ve abone özeti |
+| **Telegram** | `GET` | `/api/telegram/aboneler` | 🛡️ Yalnızca Yönetici | `TelegramAboneleri` tablosundaki aboneleri listeler |
+| **Telegram** | `POST` | `/api/telegram/test-callback` | Herkese Açık | Telegram komut ve Inline Keyboard callback akışını simüle eder |
 
 ---
 

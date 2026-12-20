@@ -288,6 +288,49 @@ namespace AuBot.Api.Migrations
                     b.ToTable("MenuYuklemeleri");
                 });
 
+            modelBuilder.Entity("AuBot.Api.Models.TelegramAbone", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Aktif")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly?>("BildirimSaati")
+                        .HasColumnType("time");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("KullaniciId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("SeciliOgun")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("SeciliTarih")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("SonEtkilesimTarihi")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TelegramKullaniciAdi")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId")
+                        .IsUnique();
+
+                    b.HasIndex("KullaniciId");
+
+                    b.ToTable("TelegramAboneleri");
+                });
+
             modelBuilder.Entity("AuBot.Api.Models.Yemek", b =>
                 {
                     b.Property<int>("Id")
@@ -583,6 +626,16 @@ namespace AuBot.Api.Migrations
                     b.Navigation("YukleyenKullanici");
                 });
 
+            modelBuilder.Entity("AuBot.Api.Models.TelegramAbone", b =>
+                {
+                    b.HasOne("AuBot.Api.Models.Kullanici", "Kullanici")
+                        .WithMany("TelegramAboneleri")
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Kullanici");
+                });
+
             modelBuilder.Entity("AuBot.Api.Models.Yemek", b =>
                 {
                     b.HasOne("AuBot.Api.Models.Kategori", "Kategori")
@@ -655,6 +708,8 @@ namespace AuBot.Api.Migrations
                     b.Navigation("Degerlendirmeler");
 
                     b.Navigation("MenuYuklemeleri");
+
+                    b.Navigation("TelegramAboneleri");
                 });
 
             modelBuilder.Entity("AuBot.Api.Models.Menu", b =>

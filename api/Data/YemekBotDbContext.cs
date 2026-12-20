@@ -20,6 +20,7 @@ public class YemekBotDbContext : IdentityDbContext<Kullanici>
     public DbSet<MenuYemek> MenuYemekleri => Set<MenuYemek>();
     public DbSet<Degerlendirme> Degerlendirmeler => Set<Degerlendirme>();
     public DbSet<MenuYukleme> MenuYuklemeleri => Set<MenuYukleme>();
+    public DbSet<TelegramAbone> TelegramAboneleri => Set<TelegramAbone>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,7 +86,18 @@ public class YemekBotDbContext : IdentityDbContext<Kullanici>
             .HasForeignKey(m => m.MenuYuklemeId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        // 6. Başlangıç (Seed) Verileri: Kategoriler ve Örnek Yemekler
+        // 6. Telegram Aboneleri (Kullanıcı 1–N ve benzersiz ChatId indeksi)
+        modelBuilder.Entity<TelegramAbone>()
+            .HasIndex(t => t.ChatId)
+            .IsUnique();
+
+        modelBuilder.Entity<TelegramAbone>()
+            .HasOne(t => t.Kullanici)
+            .WithMany(k => k.TelegramAboneleri)
+            .HasForeignKey(t => t.KullaniciId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // 7. Başlangıç (Seed) Verileri: Kategoriler ve Örnek Yemekler
         modelBuilder.Entity<Kategori>().HasData(
             new Kategori { Id = 1, Ad = "Çorba", Sira = 1 },
             new Kategori { Id = 2, Ad = "Ana Yemek", Sira = 2 },
