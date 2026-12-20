@@ -12,21 +12,21 @@ namespace AuBot.Api.Services;
 public class JwtTokenServisi
 {
     private readonly IConfiguration _config;
+    private readonly IHostEnvironment _env;
 
-    public JwtTokenServisi(IConfiguration config)
+    public JwtTokenServisi(IConfiguration config, IHostEnvironment env)
     {
         _config = config;
+        _env = env;
     }
 
     public (string Token, DateTime SonGecerlilik) TokenOlustur(Kullanici kullanici, IList<string> roller)
     {
-        var jwtAyar = _config.GetSection("Jwt");
-        var gizliAnahtar = jwtAyar["Key"]
-            ?? throw new InvalidOperationException("appsettings.json içerisinde 'Jwt:Key' yapılandırması bulunamadı.");
-
-        var issuer = jwtAyar["Issuer"] ?? "AuBot.Api";
-        var audience = jwtAyar["Audience"] ?? "AuBot.Mobile";
-        var gecerlilikDakika = int.TryParse(jwtAyar["ExpireMinutes"], out var dk) ? dk : 1440;
+        var jwtAyar = JwtGuvenlikKontrolu.AyarlariDogrula(_config, _env);
+        var gizliAnahtar = jwtAyar.Anahtar;
+        var issuer = jwtAyar.Issuer;
+        var audience = jwtAyar.Audience;
+        var gecerlilikDakika = jwtAyar.GecerlilikDakika;
 
         var ep = kullanici.Email ?? kullanici.UserName ?? string.Empty;
 

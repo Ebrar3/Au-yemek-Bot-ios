@@ -426,4 +426,12 @@ class ApiService {
   Future<void> deleteDegerlendirme(int id) async {
     await _deleteAuth('/degerlendirmeler/$id');
   }
+
+  /// GET /api/degerlendirmeler/yonetim-ozeti (Yalnızca Yönetici – JWT Bearer)
+  /// Yönetici panelindeki fl_chart puan ve memnuniyet grafikleri için özet verileri döndürür (8. Hafta).
+  Future<YonetimIstatistikOzeti> getYonetimIstatistikOzeti() async {
+    final data = await _get('/degerlendirmeler/yonetim-ozeti', yetkili: true)
+        as Map<String, dynamic>;
+    return YonetimIstatistikOzeti.fromJson(data);
+  }
 }

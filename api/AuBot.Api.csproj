@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>AuBot.Api</RootNamespace>
+    <UserSecretsId>aubot-api-2026-ankara-universitesi</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

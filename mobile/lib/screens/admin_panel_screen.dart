@@ -4,6 +4,7 @@ import 'admin_comment_moderation_screen.dart';
 import 'admin_excel_upload_screen.dart';
 import 'admin_food_category_screen.dart';
 import 'admin_menu_management_screen.dart';
+import 'admin_stats_charts_screen.dart';
 
 /// Yalnızca Yönetici rolüne açık Yönetim Paneli Ana Ekranı (4–5. Hafta).
 class AdminPanelScreen extends StatelessWidget {
@@ -107,6 +108,19 @@ class AdminPanelScreen extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const AdminCommentModerationScreen(),
+                  ),
+                ),
+              ),
+            ),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.bar_chart_rounded),
+                title: const Text('Puan ve Memnuniyet İstatistikleri (Grafikler)'),
+                subtitle: const Text('Kategori ortalamaları, 1–5 yıldız dağılımı ve günlük trend (fl_chart)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const AdminStatsChartsScreen(),
                   ),
                 ),
               ),

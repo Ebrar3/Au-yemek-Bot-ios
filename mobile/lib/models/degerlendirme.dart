@@ -98,3 +98,115 @@ class PopulerYemeklerYanit {
     );
   }
 }
+
+/// 1–5 yıldız puan dağılımı kalemi (8. Hafta – fl_chart PieChart).
+class PuanDagilimItem {
+  final int puan;
+  final int adet;
+
+  const PuanDagilimItem({required this.puan, required this.adet});
+
+  factory PuanDagilimItem.fromJson(Map<String, dynamic> json) {
+    return PuanDagilimItem(
+      puan: json['puan'] as int? ?? 0,
+      adet: json['adet'] as int? ?? 0,
+    );
+  }
+}
+
+/// Kategori bazlı memnuniyet ortalaması (8. Hafta – fl_chart BarChart).
+class KategoriPuanItem {
+  final int kategoriId;
+  final String kategoriAdi;
+  final double ortalamaPuan;
+  final int degerlendirmeSayisi;
+
+  const KategoriPuanItem({
+    required this.kategoriId,
+    required this.kategoriAdi,
+    required this.ortalamaPuan,
+    required this.degerlendirmeSayisi,
+  });
+
+  factory KategoriPuanItem.fromJson(Map<String, dynamic> json) {
+    return KategoriPuanItem(
+      kategoriId: json['kategoriId'] as int? ?? 0,
+      kategoriAdi: (json['kategoriAdi'] ?? '').toString(),
+      ortalamaPuan: (json['ortalamaPuan'] as num?)?.toDouble() ?? 0.0,
+      degerlendirmeSayisi: json['degerlendirmeSayisi'] as int? ?? 0,
+    );
+  }
+}
+
+/// Günlük ortalama memnuniyet trendi noktası (8. Hafta – fl_chart LineChart).
+class GunlukPuanTrendItem {
+  final DateTime tarih;
+  final double ortalamaPuan;
+  final int adet;
+
+  const GunlukPuanTrendItem({
+    required this.tarih,
+    required this.ortalamaPuan,
+    required this.adet,
+  });
+
+  factory GunlukPuanTrendItem.fromJson(Map<String, dynamic> json) {
+    return GunlukPuanTrendItem(
+      tarih: DateTime.tryParse(json['tarih']?.toString() ?? '') ?? DateTime.now(),
+      ortalamaPuan: (json['ortalamaPuan'] as num?)?.toDouble() ?? 0.0,
+      adet: json['adet'] as int? ?? 0,
+    );
+  }
+}
+
+/// GET /api/degerlendirmeler/yonetim-ozeti yanıt modeli (8. Hafta).
+class YonetimIstatistikOzeti {
+  final int toplamDegerlendirme;
+  final int onayliSayisi;
+  final int bekleyenSayisi;
+  final double genelOrtalamaPuan;
+  final int degerlendirilenYemekSayisi;
+  final List<PuanDagilimItem> puanDagilimi;
+  final List<KategoriPuanItem> kategoriOrtalamalari;
+  final List<GunlukPuanTrendItem> gunlukTrend;
+  final List<YemekPuanIstatistik> enBegenilenler;
+  final List<YemekPuanIstatistik> enAzBegenilenler;
+
+  const YonetimIstatistikOzeti({
+    required this.toplamDegerlendirme,
+    required this.onayliSayisi,
+    required this.bekleyenSayisi,
+    required this.genelOrtalamaPuan,
+    required this.degerlendirilenYemekSayisi,
+    required this.puanDagilimi,
+    required this.kategoriOrtalamalari,
+    required this.gunlukTrend,
+    required this.enBegenilenler,
+    required this.enAzBegenilenler,
+  });
+
+  factory YonetimIstatistikOzeti.fromJson(Map<String, dynamic> json) {
+    return YonetimIstatistikOzeti(
+      toplamDegerlendirme: json['toplamDegerlendirme'] as int? ?? 0,
+      onayliSayisi: json['onayliSayisi'] as int? ?? 0,
+      bekleyenSayisi: json['bekleyenSayisi'] as int? ?? 0,
+      genelOrtalamaPuan: (json['genelOrtalamaPuan'] as num?)?.toDouble() ?? 0.0,
+      degerlendirilenYemekSayisi: json['degerlendirilenYemekSayisi'] as int? ?? 0,
+      puanDagilimi: ((json['puanDagilimi'] as List<dynamic>?) ?? const [])
+          .map((e) => PuanDagilimItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      kategoriOrtalamalari: ((json['kategoriOrtalamalari'] as List<dynamic>?) ?? const [])
+          .map((e) => KategoriPuanItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      gunlukTrend: ((json['gunlukTrend'] as List<dynamic>?) ?? const [])
+          .map((e) => GunlukPuanTrendItem.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      enBegenilenler: ((json['enBegenilenler'] as List<dynamic>?) ?? const [])
+          .map((e) => YemekPuanIstatistik.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      enAzBegenilenler: ((json['enAzBegenilenler'] as List<dynamic>?) ?? const [])
+          .map((e) => YemekPuanIstatistik.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}

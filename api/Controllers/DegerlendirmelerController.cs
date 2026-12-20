@@ -192,6 +192,107 @@ public class DegerlendirmelerController : ControllerBase
         return Ok(new PopulerYemeklerDto(enBegenilenler, enAzBegenilenler));
     }
 
+    // GET: api/degerlendirmeler/yonetim-ozeti
+    /// <summary>
+    /// Yönetici panelindeki fl_chart memnuniyet grafikleri için özet KPI, yıldız dağılımı,
+    /// kategori ortalamaları ve günlük puan trendi verilerini döndürür (8. Hafta Görevi).
+    /// </summary>
+    [HttpGet("yonetim-ozeti")]
+    [Authorize(Roles = Roller.Yonetici)]
+    [ProducesResponseType(typeof(YonetimIstatistikOzetiDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<YonetimIstatistikOzetiDto>> GetYonetimOzeti()
+    {
+        var tumKayitlar = await _db.Degerlendirmeler
+            .AsNoTracking()
+            .Select(d => new
+            {
+                d.Puan,
+                d.Onaylandi,
+                d.Tarih,
+                d.YemekId,
+                YemekAdi = d.Yemek != null ? d.Yemek.Ad : string.Empty,
+                KategoriId = d.Yemek != null ? d.Yemek.KategoriId : 0,
+                KategoriAdi = d.Yemek != null && d.Yemek.Kategori != null ? d.Yemek.Kategori.Ad : string.Empty,
+                KategoriSira = d.Yemek != null && d.Yemek.Kategori != null ? d.Yemek.Kategori.Sira : 99,
+                Kalori = d.Yemek != null ? d.Yemek.Kalori : null
+            })
+            .ToListAsync();
+
+        var toplam = tumKayitlar.Count;
+        var onaylilar = tumKayitlar.Where(x => x.Onaylandi).ToList();
+        var onayliSayisi = onaylilar.Count;
+        var bekleyenSayisi = toplam - onayliSayisi;
+        var genelOrtalama = onayliSayisi > 0
+            ? Math.Round(onaylilar.Average(x => (double)x.Puan), 2)
+            : 0.0;
+
+        var puanDagilimi = Enumerable.Range(1, 5)
+            .Select(p => new PuanDagilimDto(p, onaylilar.Count(x => x.Puan == p)))
+            .ToList();
+
+        var kategoriOrtalamalari = onaylilar
+            .GroupBy(x => new { x.KategoriId, x.KategoriAdi, x.KategoriSira })
+            .OrderBy(g => g.Key.KategoriSira)
+            .Select(g => new KategoriPuanIstatistikDto(
+                g.Key.KategoriId,
+                g.Key.KategoriAdi,
+                Math.Round(g.Average(x => (double)x.Puan), 2),
+                g.Count()
+            ))
+            .ToList();
+
+        var gunlukTrend = onaylilar
+            .GroupBy(x => DateOnly.FromDateTime(x.Tarih))
+            .OrderBy(g => g.Key)
+            .TakeLast(14)
+            .Select(g => new GunlukPuanTrendDto(
+                g.Key,
+                Math.Round(g.Average(x => (double)x.Puan), 2),
+                g.Count()
+            ))
+            .ToList();
+
+        var yemekIstatistikleri = onaylilar
+            .GroupBy(x => new { x.YemekId, x.YemekAdi, x.KategoriId, x.KategoriAdi, x.Kalori })
+            .Select(g => new YemekPuanIstatistikDto(
+                g.Key.YemekId,
+                g.Key.YemekAdi,
+                g.Key.KategoriId,
+                g.Key.KategoriAdi,
+                g.Key.Kalori,
+                Math.Round(g.Average(x => (double)x.Puan), 2),
+                g.Count()
+            ))
+            .ToList();
+
+        var enBegenilenler = yemekIstatistikleri
+            .OrderByDescending(x => x.OrtalamaPuan)
+            .ThenByDescending(x => x.DegerlendirmeSayisi)
+            .Take(5)
+            .ToList();
+
+        var enAzBegenilenler = yemekIstatistikleri
+            .OrderBy(x => x.OrtalamaPuan)
+            .ThenByDescending(x => x.DegerlendirmeSayisi)
+            .Take(5)
+            .ToList();
+
+        return Ok(new YonetimIstatistikOzetiDto(
+            toplam,
+            onayliSayisi,
+            bekleyenSayisi,
+            genelOrtalama,
+            yemekIstatistikleri.Count,
+            puanDagilimi,
+            kategoriOrtalamalari,
+            gunlukTrend,
+            enBegenilenler,
+            enAzBegenilenler
+        ));
+    }
+
     // GET: api/degerlendirmeler/moderasyon?onaylandi=
     /// <summary>
     /// Yönetici moderasyon paneli için tüm öğrenci değerlendirmelerini (isteğe bağlı onay filtresiyle) listeler.
