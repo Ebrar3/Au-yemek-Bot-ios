@@ -57,6 +57,7 @@ builder.Services.AddAuthorization();
 // 4. Uygulama Servisleri
 builder.Services.AddScoped<ExcelMenuServisi>();
 builder.Services.AddScoped<JwtTokenServisi>();
+builder.Services.AddScoped<BotServisi>();
 
 // 5. Controller ve JSON ayarları
 builder.Services.AddControllers();

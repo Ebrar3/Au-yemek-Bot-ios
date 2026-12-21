@@ -29,8 +29,9 @@ Ankara Üniversitesi öğrencilerinin ve personelinin aylık yemekhane menüleri
 - [x] **4. Hafta:** ASP.NET Core Identity + JWT Bearer kimlik doğrulama (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`), `Yönetici` / `Öğrenci` rolleri, tüm yönetim CRUD uç noktalarında `[Authorize(Roles = "Yönetici")]` koruması, Flutter Giriş/Kayıt ekranları ve Yönetici Paneli rol kilidi.
 - [x] **5. Hafta (Görev 1 – Arife):** Mobil uygulamada yalnızca Yönetici rolüne açık **Menü Yönetimi (CRUD)** ve **Yemek & Kategori Yönetimi (CRUD)** ekranları, tam form doğrulamaları ve JWT Bearer entegrasyonu.
 - [x] **5. Hafta (Görev 2 – Efe):** `MenuYuklemeleri` tablosu/migration'ı, geçmiş yükleme uç noktası (`/api/menuler/excel-yuklemeleri`) ve mobil yönetim panelinden aylık Excel menü dosyası yükleme ekranı (`AdminExcelUploadScreen`).
-- [ ] **6. Hafta:** `Degerlendirmeler` API uç noktaları (1–5 puan, yorum, ortalama puan, moderasyon) ve Flutter Puanlama / En Beğenilen Yemekler ekranlarının canlı bağlantısı.
-- [ ] **7. Hafta:** Seçenek/buton tabanlı `BotServisi` (`/api/bot/adim`) ve etkileşimli Flutter Sohbet Botu ekranı.
+- [x] **6. Hafta:** `Degerlendirmeler` API uç noktaları (1–5 puan, yorum, ortalama puan, moderasyon) ve Flutter Puanlama / En Beğenilen Yemekler / Yorum Moderasyonu ekranlarının canlı bağlantısı.
+- [x] **7. Hafta (Görev 1 – Efe):** Seçenek/buton tabanlı `BotServisi` ve `/api/bot/adim` uç noktası (varsayılan Bugün Öğle, Akşam/Vejetaryen geçişi, Ertesi/Önceki Gün Öğle geçiş mantığı, Puanlama ve Yardım/e-posta desteği).
+- [ ] **7. Hafta (Görev 2 – Arife):** Flutter uygulamasında seçenek butonlarıyla çalışan etkileşimli Sohbet Botu ekranı (`BotScreen`), sohbet içinden hızlı puanlama ve Yardım butonu.
 - [ ] **8. Hafta:** Telegram Bot API (`Telegram.Bot`) Inline Keyboard entegrasyonu ve `fl_chart` memnuniyet grafikleri.
 - [ ] **9. Hafta:** Responsive kontroller, uçtan uca testler ve final gösterim hazırlığı.
 
@@ -156,7 +157,12 @@ flutter run -d chrome
 | **Yemekler** | `POST / PUT / DELETE` | `/api/yemekler` / `/api/yemekler/{id}` | 🛡️ Yalnızca Yönetici | Yemek ekleme, güncelleme, silme (kullanımdaysa `409 Conflict`) |
 | **Kategoriler** | `GET` | `/api/kategoriler` | Herkese Açık | Kategorileri yemek sayısıyla listeler |
 | **Kategoriler** | `POST / PUT / DELETE` | `/api/kategoriler` / `/api/kategoriler/{id}` | 🛡️ Yalnızca Yönetici | Kategori ekleme, güncelleme, silme (bağlı yemek varsa `409 Conflict`) |
-| **Bot** | `GET` | `/api/bot/adim?secenek=` | Herkese Açık | Seçenek/buton tabanlı bot adımı |
+| **Değerlendirmeler** | `GET` | `/api/degerlendirmeler/yemek/{yemekId}` | Herkese Açık | Seçili yemeğin onaylanmış öğrenci puan ve yorumları |
+| **Değerlendirmeler** | `POST` | `/api/degerlendirmeler` | 🔒 Giriş Gerekli (JWT) | Menüdeki yemeğe 1–5 puan ve yorum ekleme |
+| **Değerlendirmeler** | `GET` | `/api/degerlendirmeler/istatistikler` | Herkese Açık | En beğenilen ve en az beğenilen yemek sıralaması |
+| **Değerlendirmeler** | `GET / PUT / DELETE` | `/api/degerlendirmeler/moderasyon`, `/{id}/onay`, `/{id}` | 🛡️ Yalnızca Yönetici | Öğrenci yorum moderasyonu (listeleme, onay/iptal, silme) |
+| **Bot** | `GET` | `/api/bot/adim?secenek=&tarih=&ogun=` | Herkese Açık | Seçenek/buton tabanlı etkileşimli bot adımı (`BotServisi`) |
+| **Bot** | `GET` | `/api/bot/secenekler` | Herkese Açık | Desteklenen bot seçenek kodlarını listeler |
 
 ---
 
