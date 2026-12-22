@@ -27,9 +27,8 @@ builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
 .AddEntityFrameworkStores<YemekBotDbContext>()
 .AddDefaultTokenProviders();
 
-// 3. JWT Bearer Kimlik Doğrulama Yapılandırması
-var jwtAyar = builder.Configuration.GetSection("Jwt");
-var jwtAnahtar = jwtAyar["Key"] ?? "AuBot_AnkaraUniversitesi_2026_CokGizliJwtAnahtari_EnAz32Karakter!";
+// 3. JWT Bearer Kimlik Doğrulama ve User Secrets Güvenlik Denetimi (8. Hafta)
+var jwtAyarlari = JwtGuvenlikKontrolu.AyarlariDogrula(builder.Configuration, builder.Environment);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -39,17 +38,7 @@ builder.Services.AddAuthentication(options =>
 })
 .AddJwtBearer(options =>
 {
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuer = true,
-        ValidateAudience = true,
-        ValidateLifetime = true,
-        ValidateIssuerSigningKey = true,
-        ValidIssuer = jwtAyar["Issuer"] ?? "AuBot.Api",
-        ValidAudience = jwtAyar["Audience"] ?? "AuBot.Mobile",
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAnahtar)),
-        ClockSkew = TimeSpan.FromMinutes(1)
-    };
+    options.TokenValidationParameters = JwtGuvenlikKontrolu.DogrulamaParametreleriOlustur(jwtAyarlari);
 });
 
 builder.Services.AddAuthorization();

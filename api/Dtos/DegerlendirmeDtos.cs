@@ -64,3 +64,40 @@ public record PopulerYemeklerDto(
     IReadOnlyList<YemekPuanIstatistikDto> EnBegenilenler,
     IReadOnlyList<YemekPuanIstatistikDto> EnAzBegenilenler
 );
+
+/// <summary>1–5 yıldız puan dağılımı (PieChart / BarChart için – 8. Hafta).</summary>
+public record PuanDagilimDto(
+    int Puan,
+    int Adet
+);
+
+/// <summary>Kategori bazlı ortalama memnuniyet puanı (BarChart için – 8. Hafta).</summary>
+public record KategoriPuanIstatistikDto(
+    int KategoriId,
+    string KategoriAdi,
+    double OrtalamaPuan,
+    int DegerlendirmeSayisi
+);
+
+/// <summary>Günlük ortalama puan trendi (LineChart için – 8. Hafta).</summary>
+public record GunlukPuanTrendDto(
+    DateOnly Tarih,
+    double OrtalamaPuan,
+    int Adet
+);
+
+/// <summary>
+/// Yönetici paneli memnuniyet ve puan grafikleri özeti (GET /api/degerlendirmeler/yonetim-ozeti – 8. Hafta).
+/// </summary>
+public record YonetimIstatistikOzetiDto(
+    int ToplamDegerlendirme,
+    int OnayliSayisi,
+    int BekleyenSayisi,
+    double GenelOrtalamaPuan,
+    int DegerlendirilenYemekSayisi,
+    IReadOnlyList<PuanDagilimDto> PuanDagilimi,
+    IReadOnlyList<KategoriPuanIstatistikDto> KategoriOrtalamalari,
+    IReadOnlyList<GunlukPuanTrendDto> GunlukTrend,
+    IReadOnlyList<YemekPuanIstatistikDto> EnBegenilenler,
+    IReadOnlyList<YemekPuanIstatistikDto> EnAzBegenilenler
+);
