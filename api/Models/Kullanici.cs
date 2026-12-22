@@ -17,4 +17,5 @@ public class Kullanici : IdentityUser
 
     public ICollection<Degerlendirme> Degerlendirmeler { get; set; } = new List<Degerlendirme>();
     public ICollection<MenuYukleme> MenuYuklemeleri { get; set; } = new List<MenuYukleme>();
+    public ICollection<TelegramAbone> TelegramAboneleri { get; set; } = new List<TelegramAbone>();
 }

@@ -47,6 +47,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<ExcelMenuServisi>();
 builder.Services.AddScoped<JwtTokenServisi>();
 builder.Services.AddScoped<BotServisi>();
+builder.Services.AddSingleton<TelegramBotDurumServisi>();
+builder.Services.AddScoped<TelegramBotServisi>();
+builder.Services.AddHostedService<TelegramBotBackgroundService>();
 
 // 5. Controller ve JSON ayarları
 builder.Services.AddControllers();
